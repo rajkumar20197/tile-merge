@@ -102,14 +102,21 @@ value is the best score, a single integer in local `SharedPreferences`.
 
 ## 6. Privacy policy
 
-Required for every app, even one that collects nothing. Use
-`PRIVACY_POLICY.md` in this folder. Host it at a public URL and paste that URL
-into Console.
+Required for every app, even one that collects nothing.
 
-Free options: create a public GitHub repo and use the raw/Pages URL, or a
-GitHub Gist, or a free Google Site. A **broken or unreachable privacy policy URL
-is one of the most common hidden rejection reasons** - open the URL in a private
-browser window before submitting.
+**This is already hosted and verified working. Paste this URL into Console:**
+
+```
+https://github.com/rajkumar20197/tile-merge/blob/main/PRIVACY_POLICY.md
+```
+
+It renders as a readable page and needs no login. Confirmed HTTP 200 on
+18 August 2026.
+
+A **broken or unreachable privacy policy URL is one of the most common hidden
+rejection reasons**, so if you ever rename the repo, make it private, or rename
+the file, update this URL in Console too. Re-check it in a private browser
+window before each submission.
 
 ## 7. App content declarations
 
