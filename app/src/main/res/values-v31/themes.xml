@@ -1,0 +1,8 @@
+<resources>
+    <!-- Android 12+ draws the launch screen from the adaptive icon foreground, which is
+         white, so it needs the brand colour behind it rather than the window background. -->
+    <style name="Theme.TileMerge" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowSplashScreenBackground">@color/launcher_background</item>
+    </style>
+</resources>

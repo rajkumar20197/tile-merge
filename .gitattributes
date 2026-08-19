@@ -1,0 +1,11 @@
+* text=auto eol=lf
+
+# Must stay LF and stay executable or it breaks on Linux and CI.
+gradlew text eol=lf
+
+gradlew.bat text eol=crlf
+
+*.png binary
+*.jar binary
+*.jks binary
+*.keystore binary
