@@ -1,21 +1,29 @@
-# Privacy Policy for Tile Merge
+# Privacy Policy for Twoxel
 
 Last updated: 18 August 2026
 
 ## Summary
 
-Tile Merge does not collect, store, transmit, or share any personal data.
+Twoxel does not collect, store, transmit, or share any personal data.
 
 ## Data we collect
 
-None. The app asks for no permissions, has no user accounts, and includes no
-analytics, advertising, or crash-reporting software.
+None. The app has no user accounts and includes no analytics, advertising, or
+crash-reporting software.
 
 ## Internet access
 
-Tile Merge does not request the Android internet permission. The app has no
-network capability at all, so no information can be sent from your device to us
-or to anyone else.
+Twoxel does not request the Android internet permission. The app has no network
+capability at all, so no information can be sent from your device to us or to
+anyone else.
+
+## Permissions
+
+Twoxel requests no permissions that affect your privacy. The app's manifest
+contains a single internal, signature-level permission automatically added by
+the standard Android support libraries for the app's own internal messaging. It
+grants no access to your data, your device, or any hardware, and Android never
+prompts you for it.
 
 ## Data stored on your device
 
@@ -29,7 +37,7 @@ Uninstalling the app deletes this value.
 
 ## Children's privacy
 
-Tile Merge is intended for a general audience aged 13 and over. Because the app
+Twoxel is intended for a general audience aged 13 and over. Because the app
 collects no data whatsoever, no personal information is collected from anyone,
 including children.
 

@@ -1,9 +1,11 @@
-package com.rajthota.tilemerge
+package com.rajthota.twoxel
 
 import android.content.Context
+import android.graphics.Color.TRANSPARENT
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,9 +53,12 @@ import kotlin.math.abs
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(TRANSPARENT),
+        )
         setContent {
-            TileMergeTheme {
+            TwoxelTheme {
                 Surface(
                     modifier = Modifier.fillMaxSize().safeDrawingPadding(),
                     color = Background,
@@ -70,9 +76,15 @@ private val BoardSaver = listSaver<Board, Int>(
     restore = { Board(it.dropLast(1), it.last()) },
 )
 
+/** Same, for the undo slot, which is empty until the first move. */
+private val NullableBoardSaver = listSaver<Board?, Int>(
+    save = { board -> board?.let { it.tiles + it.score } ?: emptyList() },
+    restore = { if (it.isEmpty()) null else Board(it.dropLast(1), it.last()) },
+)
+
 /** Best score is the only stored value: a single local int that never leaves the device. */
 private class BestScoreStore(context: Context) {
-    private val prefs = context.getSharedPreferences("tilemerge", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("twoxel", Context.MODE_PRIVATE)
 
     var value: Int
         get() = prefs.getInt("best_score", 0)
@@ -85,18 +97,29 @@ fun GameScreen() {
     val store = remember { BestScoreStore(context) }
 
     var board by rememberSaveable(stateSaver = BoardSaver) { mutableStateOf(Board.newGame()) }
+    var previous by rememberSaveable(stateSaver = NullableBoardSaver) { mutableStateOf(null) }
     var best by rememberSaveable { mutableStateOf(store.value) }
     var winDismissed by rememberSaveable { mutableStateOf(false) }
 
     fun startNewGame() {
         board = Board.newGame()
+        previous = null
         winDismissed = false
+    }
+
+    /** One level of undo, so a single misfire does not end an otherwise good run. */
+    fun undo() {
+        previous?.let {
+            board = it
+            previous = null
+        }
     }
 
     fun move(direction: Direction) {
         if (!board.hasMoves) return
         val moved = board.slide(direction)
         if (moved.tiles == board.tiles) return
+        previous = board
         board = moved.withRandomTile()
         if (board.score > best) {
             best = board.score
@@ -110,13 +133,19 @@ fun GameScreen() {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Header(score = board.score, best = best, onNewGame = { startNewGame() })
+        Header(
+            score = board.score,
+            best = best,
+            canUndo = previous != null,
+            onUndo = { undo() },
+            onNewGame = { startNewGame() },
+        )
 
         Spacer(Modifier.height(16.dp))
 
         Text(
             text = stringResource(R.string.how_to_play),
-            color = DarkText,
+            color = MutedText,
             fontSize = 14.sp,
             textAlign = TextAlign.Center,
         )
@@ -144,14 +173,20 @@ fun GameScreen() {
 }
 
 @Composable
-private fun Header(score: Int, best: Int, onNewGame: () -> Unit) {
+private fun Header(
+    score: Int,
+    best: Int,
+    canUndo: Boolean,
+    onUndo: () -> Unit,
+    onNewGame: () -> Unit,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = stringResource(R.string.app_name),
-            color = DarkText,
+            color = PrimaryText,
             fontSize = 34.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.weight(1f),
@@ -163,12 +198,25 @@ private fun Header(score: Int, best: Int, onNewGame: () -> Unit) {
 
     Spacer(Modifier.height(12.dp))
 
-    Button(
-        onClick = onNewGame,
-        shape = RoundedCornerShape(6.dp),
+    Row(
         modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(stringResource(R.string.new_game), fontWeight = FontWeight.Bold)
+        OutlinedButton(
+            onClick = onUndo,
+            enabled = canUndo,
+            shape = RoundedCornerShape(6.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(stringResource(R.string.undo), fontWeight = FontWeight.Bold)
+        }
+        Button(
+            onClick = onNewGame,
+            shape = RoundedCornerShape(6.dp),
+            modifier = Modifier.weight(1f),
+        ) {
+            Text(stringResource(R.string.new_game), fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -183,11 +231,11 @@ private fun ScoreBox(label: String, value: Int) {
     ) {
         Text(
             text = label,
-            color = LightText.copy(alpha = 0.75f),
+            color = PrimaryText.copy(alpha = 0.75f),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
-        Text("$value", color = LightText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("$value", color = PrimaryText, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -268,7 +316,7 @@ private fun Overlay(message: String, actionLabel: String, onAction: () -> Unit) 
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(message, color = DarkText, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+        Text(message, color = PrimaryText, fontSize = 30.sp, fontWeight = FontWeight.Bold)
         TextButton(onClick = onAction) {
             Text(actionLabel, color = Accent, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
@@ -278,5 +326,5 @@ private fun Overlay(message: String, actionLabel: String, onAction: () -> Unit) 
 @Preview(showBackground = true)
 @Composable
 private fun GameScreenPreview() {
-    TileMergeTheme { GameScreen() }
+    TwoxelTheme { GameScreen() }
 }

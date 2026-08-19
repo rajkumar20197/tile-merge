@@ -16,11 +16,11 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.rajthota.tilemerge"
+    namespace = "com.rajthota.twoxel"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.rajthota.tilemerge"
+        applicationId = "com.rajthota.twoxel"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

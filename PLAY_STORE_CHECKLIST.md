@@ -1,46 +1,103 @@
-# Google Play submission checklist for Tile Merge
+# Google Play submission checklist for Twoxel
 
-Everything below is ordered the way Play Console asks for it. The app itself is
-already compliant; most of the remaining work is form-filling.
+Your account has the closed-testing requirement **active**, so the goal of this
+document is to get a release into closed testing as fast as possible, because
+the 14-day clock is the real bottleneck.
 
-## 0. The one thing that decides your timeline
+## 0. Your situation, confirmed in Play Console
 
-If you register a **personal** developer account, Google requires a closed test
-with **at least 12 testers opted in continuously for 14 days** before you can
-apply for production access. The 14-day clock only starts once your closed-test
-release is approved *and* 12 testers have opted in.
+- Personal developer account with the testing requirement active.
+- **0 testers currently opted in.**
+- Closed testing is locked until the "Finish setting up your app" declarations
+  are complete.
 
-If you register as an **organization** (with a real legal business entity, D-U-N-S
-number etc.), you are **exempt** from that requirement entirely.
+Order of operations that matters: the 14-day clock starts only once your closed
+testing release is **approved** *and* at least 12 testers are opted in. It then
+runs on wall-clock time. So publish the closed test early and do the polishing
+while the clock runs.
 
-So: personal account = budget roughly 3 weeks. Organization account = days.
-This applies to accounts created after 13 November 2023.
+## 1. Do these two things first, today
 
-Registration fee is a one-time $25 either way.
+**Recruit 12+ testers.** This is almost always the slow part and you are at
+zero. Aim for 15 so a dropout does not reset you. Testers must opt in via your
+closed-test link and stay opted in; if someone opts out and rejoins, their 14
+days restart from scratch.
 
-## 1. Technical requirements (already done in this project)
+**Complete "Finish setting up your app"** to unlock the closed track. Answers
+below.
 
-| Requirement | Status |
+## 2. App content declarations
+
+| Declaration | Answer |
 | --- | --- |
-| `targetSdk` 36 (Android 16) - mandatory for new apps from 31 Aug 2026 | done |
-| `compileSdk` 36 | done |
-| Android App Bundle (`.aab`), not APK | done, `bundleRelease` |
-| Edge-to-edge handled (enforced on Android 16) | done, `enableEdgeToEdge` + `safeDrawingPadding` |
-| 64-bit support | done, no native code |
-| No crashes / ANRs in the core flow | verified on emulator, 13 unit tests green |
-| Adaptive launcher icon incl. monochrome layer | done |
-| Minified release build | done, R8 enabled |
+| App access | All functionality available, no login required |
+| Ads | No, the app contains no ads |
+| Content rating | Game → Puzzle, every question **No**. Result: Everyone / PEGI 3 |
+| Target audience | **13+. Do not select any under-13 age group** |
+| Data safety | No data collected, no data shared |
+| News app | No |
+| Health / COVID-19 tracing | No |
+| Government app | No |
+| Financial features | None |
+| Privacy policy URL | See section 4 |
 
-## 2. Create your upload key (do this once, then never lose the file)
+**Why 13+ and not younger.** Declaring an under-13 audience puts the app into
+Google Play's Families policy, which triggers a much stricter review: COPPA and
+GDPR-K compliance, ad SDK restrictions, no precise location, no device
+identifiers, and extra content review. Google also checks your listing assets
+against the declared audience. Twoxel is perfectly playable by kids, but it is
+presented as a general puzzle game, which keeps you out of that programme while
+reaching the same players.
+
+## 3. Data safety form
+
+Google cross-references this section against what the code actually does, and
+mismatches are a top rejection cause. For Twoxel:
+
+- **Does your app collect or share any of the required user data types?** → **No**
+- **Encrypted in transit?** → N/A
+- **Way to request data deletion?** → N/A
+
+This is verifiable. Confirmed against the built release APK with `aapt2 dump
+badging`:
+
+- **No `android.permission.INTERNET`.** The app has no network capability, so it
+  physically cannot transmit anything.
+- No analytics, ad, or crash-reporting SDKs.
+- The only stored value is the best score, one integer in local
+  `SharedPreferences`.
+
+One honest detail: the built manifest does contain a single entry,
+`com.rajthota.twoxel.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. That is a
+self-defined, signature-level permission injected automatically by the AndroidX
+libraries for internal broadcast safety. It grants no access to user data or
+hardware, is never shown to the user, and requires no Data Safety disclosure.
+Every AndroidX app has it. Nothing to declare, but now you know what it is if a
+reviewer or a scanner ever mentions it.
+
+## 4. Privacy policy
+
+Required for every app, even one that collects nothing. **Live and verified:**
+
+```
+https://github.com/rajkumar20197/twoxel/blob/main/PRIVACY_POLICY.md
+```
+
+A privacy policy URL that 404s or sits behind a login is one of the most common
+hidden rejection causes. If you rename the repo, make it private, or rename the
+file, update this URL in Console too.
+
+## 5. Create your upload key
+
+Do this once and never lose the file.
 
 ```bash
 keytool -genkeypair -v -keystore upload-keystore.jks \
   -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 ```
 
-Put the keystore **outside** this folder (it is gitignored, but keep a backup in
-your password manager or cloud drive). Then create `keystore.properties` in the
-project root:
+Keep the keystore **outside** this folder and back it up. Then create
+`keystore.properties` in the project root:
 
 ```properties
 storeFile=C:/Users/rajku/keys/upload-keystore.jks
@@ -49,8 +106,8 @@ keyAlias=upload
 keyPassword=...
 ```
 
-`app/build.gradle.kts` picks that file up automatically and signs release builds.
-Then run:
+`app/build.gradle.kts` detects that file and signs release builds automatically.
+Then:
 
 ```bash
 ./gradlew bundleRelease
@@ -58,171 +115,136 @@ Then run:
 
 Output: `app/build/outputs/bundle/release/app-release.aab`
 
-Enable **Play App Signing** when prompted in Console (it is the default). Google
-then holds the real app signing key, and your upload key is only for uploads.
+Accept **Play App Signing** when Console offers it. Google then holds the real
+signing key and your upload key only authorises uploads.
 
-## 3. Target audience - this is where most simple apps go wrong
-
-**Set the target age to 13+ or 18+, and do not select any under-13 age group.**
-
-Selecting an under-13 audience puts the app into Google Play's **Families
-policy**, which adds a much stricter review: COPPA/GDPR-K compliance, ads SDK
-restrictions, no precise location, no device identifiers, extra content review,
-and a separate policy team. That is the single biggest avoidable source of
-rejections and delays.
-
-Google also checks your *listing assets* against your declared audience. If your
-screenshots or graphics look aimed at young children (cartoon mascots, childlike
-characters) while you declared 13+, they will ask you to change them. The assets
-in `store-listing/` are deliberately neutral and adult-readable.
-
-Tile Merge is perfectly playable by kids, but it is marketed as a general puzzle
-game for everyone 13+. That keeps you out of Families policy while still
-reaching the same players.
-
-## 4. Content rating questionnaire (IARC)
-
-Category: **Game - Puzzle**. Every question answers **No**: no violence, no
-sexuality, no profanity, no drugs, no gambling, no user-generated content, no
-data sharing, no location sharing. Result will be **Everyone / PEGI 3**.
-
-## 5. Data safety form
-
-This is the section Google cross-references against your actual code, and
-mismatches are one of the top rejection causes. Tile Merge makes it trivial:
-
-- **Does your app collect or share any of the required user data types?** → **No**
-- **Is all of the user data collected by your app encrypted in transit?** → N/A
-- **Do you provide a way for users to request that their data is deleted?** → N/A
-
-Why this is truthful and verifiable: the manifest declares **zero permissions**,
-including no `INTERNET` permission, so the app physically cannot transmit
-anything. There are no analytics, ad, or crash-reporting SDKs. The only stored
-value is the best score, a single integer in local `SharedPreferences`.
-
-## 6. Privacy policy
-
-Required for every app, even one that collects nothing.
-
-**This is already hosted and verified working. Paste this URL into Console:**
-
-```
-https://github.com/rajkumar20197/tile-merge/blob/main/PRIVACY_POLICY.md
-```
-
-It renders as a readable page and needs no login. Confirmed HTTP 200 on
-18 August 2026.
-
-A **broken or unreachable privacy policy URL is one of the most common hidden
-rejection reasons**, so if you ever rename the repo, make it private, or rename
-the file, update this URL in Console too. Re-check it in a private browser
-window before each submission.
-
-## 7. App content declarations
-
-| Declaration | Answer |
-| --- | --- |
-| Ads - does your app contain ads? | **No** |
-| App access - is any part behind a login? | **No, all functionality available** |
-| Content rating | Puzzle game, all No (see above) |
-| Target audience | 13+ (see above) |
-| News app | No |
-| COVID-19 contact tracing | No |
-| Data safety | No data collected or shared |
-| Government app | No |
-| Financial features | None |
-| Health apps | No |
-
-## 8. Store listing copy
+## 6. Store listing copy
 
 **App name (max 30 chars)**
 ```
-Tile Merge - Number Puzzle
+Twoxel
 ```
 
 **Short description (max 80 chars)**
 ```
-Swipe to slide and merge numbered tiles. Reach 2048 in this calm offline puzzle.
+Slide the tiles, merge matching numbers, and double your way to a high score.
 ```
 
-**Full description (max 4000 chars)**
+**Full description**
 ```
-Tile Merge is a clean, relaxing number puzzle you can play anywhere.
+Twoxel is a clean, calm number puzzle you can play anywhere.
 
-Swipe in any direction to slide every tile on the 4x4 board. When two tiles
-showing the same number touch, they merge into one tile with double the value.
-Two 2s become a 4, two 4s become an 8, and so on. Every move adds a new tile, so
-the board keeps filling up and you have to plan ahead to keep space free.
+Swipe in any direction to slide every tile on the board at once. When two tiles
+showing the same number touch, they merge into a single tile worth double. Two
+2s become a 4, two 4s become an 8, and the colours climb from cool slate blues
+through teal and mint into violet as your numbers grow.
 
-Your goal is to build a 2048 tile. Reaching it is genuinely satisfying, and once
-you do you can keep playing to push your score even higher.
+Every move drops a new tile onto the board, so space runs out fast and you have
+to think a few moves ahead to keep room to manoeuvre. Reaching the 2048 tile is
+the classic goal, and you can keep going afterwards to push your score higher.
+
+Made a bad swipe? One-step undo has you covered, so a single slip does not throw
+away a good run.
 
 FEATURES
 
-- Simple one-thumb controls: just swipe
-- Classic 4x4 grid with smooth, readable tiles
-- Score and personal best tracked automatically
-- Your best score is saved between sessions
-- Completely offline - no internet connection needed
+- One-thumb controls: just swipe
+- One-step undo for misfires
+- Score and personal best tracked automatically, saved between sessions
+- Completely offline, no internet connection needed
 - No ads, ever
 - No accounts, no sign-up, no permissions requested
 - Tiny download and light on battery
 
 PRIVACY
 
-Tile Merge does not collect any personal data. It requests no permissions at
-all, and it has no internet access, so nothing can leave your device. Your best
-score is stored only in the app's own local storage on your phone.
+Twoxel collects no personal data. It has no internet access, so nothing can
+leave your device. Your best score is stored only in the app's own local storage
+on your phone.
 
-Easy to learn in ten seconds, hard to master. Good for a quick break, a commute,
-or winding down at the end of the day.
+Easy to learn in ten seconds, hard to put down. Good for a commute, a coffee
+break, or winding down at the end of the day.
 ```
 
 **Category:** Games → Puzzle
 **Tags:** puzzle, casual, brain games
 **Contact email:** your email
-**Privacy policy URL:** the URL from step 6
+**Privacy policy URL:** section 4
 
-## 9. Graphic assets (all in `store-listing/`)
+**Deliberate omission:** "2048" does not appear in the app name, short
+description, or tags, and appears exactly once in the full description as a
+factual statement of the win condition. *Threes!* was once pulled from Google
+Play for using "2048" as a keyword, so the term is treated carefully here rather
+than used for search traffic.
+
+## 7. Graphic assets, all in `store-listing/`
 
 | Asset | Requirement | File |
 | --- | --- | --- |
 | App icon | 512x512 PNG, 32-bit | `icon-512.png` |
-| Feature graphic | 1024x500 PNG/JPG | `feature-graphic-1024x500.png` |
-| Phone screenshots | 2-8, min 320px, max 3840px | `screenshots-phone/*.png` (1280x2856, real captures) |
+| Feature graphic | 1024x500 | `feature-graphic-1024x500.png` |
+| Phone screenshots | 2-8, min 320px, max 3840px | `screenshots-phone/*.png`, 1280x2856 real captures |
 
-Play may also ask for 7-inch and 10-inch tablet screenshots if you leave tablet
-form factors enabled. Either supply them or deselect tablets in the release's
-device targeting.
+Console may also request 7-inch and 10-inch tablet screenshots if tablet form
+factors are enabled. Supply them or deselect tablets in the release's device
+targeting.
 
-## 10. Submission order
+## 8. Submission order
 
-1. Register the developer account, pay $25.
-2. Create the app in Console. Name, default language, "Game", free.
-3. Complete **App content** - every declaration in section 7. Console will not
-   let you release until all of them are green.
-4. Fill in the **store listing** (section 8) and upload assets (section 9).
-5. Create a **Closed testing** release, upload the `.aab`, add your 12+ testers
-   by email to a tester list.
-6. Wait for review, then wait out the 14 days with testers opted in.
-7. **Apply for production access** on the Dashboard, then promote the release to
-   Production.
+1. Complete every **App content** declaration, section 2. Console will not
+   unlock the closed track until all are green.
+2. Fill in the **store listing**, section 6, and upload assets, section 7.
+3. Create your upload key, section 5, and build the signed `.aab`.
+4. Create a **Closed testing** release, upload the `.aab`, build a tester list.
+5. Send the opt-in link to 15 people. Confirm at least 12 show as opted in.
+6. Wait for review approval, then wait out the 14 days.
+7. **Apply for production access** on the Dashboard, then promote to Production.
 
-## 11. Things that most often cause a rejection
+## 9. Technical requirements, already satisfied
 
-- Privacy policy URL that 404s or is behind a login.
-- Data safety form that does not match what the code does. Not a risk here, but
-  it becomes one the moment you add an ad SDK or analytics.
-- Declaring a child audience without meeting Families policy.
-- Crashes on first launch. Test on at least one real device, not just the emulator.
-- A store listing that looks like an existing popular app (name, icon, or
-  screenshots). "Tile Merge" is deliberately not named after any existing title.
-- Blank or placeholder store listing fields.
+| Requirement | Status |
+| --- | --- |
+| `targetSdk` 36, mandatory for new apps from 31 Aug 2026 | done, verified in the built APK |
+| Android App Bundle rather than APK | done, 1.7 MB |
+| Edge-to-edge, enforced on Android 16 | done, `enableEdgeToEdge` + `safeDrawingPadding` |
+| 64-bit support | done, no native code |
+| No crashes or ANRs in the core flow | verified on emulator, 13 unit tests green |
+| Adaptive icon with monochrome layer | done |
+| R8 minification | done |
+| Original name, cleared against Play | done, see section 10 |
+| Original visual design | done, see section 10 |
+
+## 10. Why this should clear Repetitive Content review
+
+Google does not allow apps that "merely provide the same experience as other
+apps already on Google Play." The genre is crowded, which is fine on its own;
+what draws rejections is being a low-effort duplicate of a specific known app.
+Twoxel addresses that directly:
+
+- **Name cleared against Google Play before release.** No app named Twoxel
+  exists on the store. Rejected during the search: Tile Merge, Merge Tiles,
+  Doubles, Doublo, Doublets, Twofold, Twinfold, Binaro, all live listings.
+- **Original palette.** The tile ramp, board, and background were designed for
+  this app. This matters legally as well as for policy: in *Tetris Holding v.
+  Xio Interactive*, mechanics were held to be free to copy but the defendant
+  lost for copying the colour, shading, borders, and overall look and feel.
+  Mechanics are ideas; their visual expression is protected.
+- **Features beyond the genre baseline.** One-step undo, luminance-derived tile
+  ink so text contrast is always correct, and full state restoration across
+  rotation and process death.
+- **No ads, no SDKs, no tracking, no network.** Nothing resembling a
+  made-for-ads shell, which is what the spam policy chiefly targets.
+
+On copyright generally: game rules and mechanics are not copyrightable. The
+genre's own lineage is *Threes!* to *1024!* to *2048*, and 2048 was released
+under the MIT license by an author who welcomes spinoffs. All code here is
+original.
 
 ## Sources
 
 - [App testing requirements for new personal developer accounts](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
-- [Target API level requirements for Google Play apps](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)
-- [Meet Google Play's target API level requirement](https://developer.android.com/google/play/requirements/target-sdk)
+- [Target API level requirements](https://support.google.com/googleplay/android-developer/answer/11926878?hl=en)
 - [Google Play Families Policies](https://support.google.com/googleplay/android-developer/answer/9893335?hl=en)
 - [Manage target audience and app content settings](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)
+- [Spam and minimum functionality policy](https://play.google.com/about/spam-min-functionality/spam/made-for-ads/)
+- [Intellectual Property](https://support.google.com/googleplay/android-developer/answer/9888072?hl=en)

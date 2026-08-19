@@ -5,19 +5,18 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Four tiles, the two on the diagonal are "merged" (filled darker). -->
+    <!-- Two merged tiles on the diagonal in the app's accent mint and violet,
+         with the other pair dimmed to read as empty cells. -->
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#3DDC97"
         android:pathData="M26,26 h22 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-22 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4 z" />
     <path
-        android:fillColor="#FFFFFF"
+        android:fillColor="#7C6BF0"
         android:pathData="M60,60 h22 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-22 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4 z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.45"
+        android:fillColor="#1A2333"
         android:pathData="M60,26 h22 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-22 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4 z" />
     <path
-        android:fillColor="#FFFFFF"
-        android:fillAlpha="0.45"
+        android:fillColor="#1A2333"
         android:pathData="M26,60 h22 a4,4 0 0 1 4,4 v22 a4,4 0 0 1 -4,4 h-22 a4,4 0 0 1 -4,-4 v-22 a4,4 0 0 1 4,-4 z" />
 </vector>

@@ -1,4 +1,4 @@
-package com.rajthota.tilemerge
+package com.rajthota.twoxel
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
